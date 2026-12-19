@@ -1,10 +1,16 @@
 import { json, readJson } from './app.mjs';
 
+export function normalizeTelefone(telefone = '') {
+  let digits = String(telefone).replace(/\D/g, '');
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) digits = digits.slice(2);
+  return digits;
+}
+
 export function validateCliente({ nome, telefone, email } = {}) {
   const errors = {};
   if (!nome?.trim()) errors.nome = 'Nome é obrigatório.';
   if (!telefone?.trim()) errors.telefone = 'Telefone é obrigatório.';
-  else if (!/^[+\d][\d\s()-]{7,}$/.test(telefone.trim())) errors.telefone = 'Telefone inválido.';
+  else if (!/^[\d\s()+\-]+$/.test(telefone.trim()) || ![10, 11].includes(normalizeTelefone(telefone).length)) errors.telefone = 'Telefone inválido.';
   if (!email?.trim()) errors.email = 'E-mail é obrigatório.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = 'E-mail inválido.';
   return errors;
@@ -23,7 +29,7 @@ export async function registerClienteRoutes(req, res, url, db) {
       return json(res, 422, { error: 'validation', message: 'Dados inválidos.', errors });
     }
     const nome = body.nome.trim();
-    const telefone = body.telefone.trim();
+    const telefone = normalizeTelefone(body.telefone);
     const email = body.email.trim().toLowerCase();
     const duplicate = db.prepare('SELECT email, telefone FROM clientes WHERE email = ? OR telefone = ?').get(email, telefone);
     if (duplicate) {

@@ -1,7 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { ClienteService } from './cliente.service';
+import { ClienteService, normalizeTelefone } from './cliente.service';
+
+describe('normalizeTelefone', () => {
+  it('normaliza formatos comuns removendo máscara e +55', () => {
+    expect(normalizeTelefone('(11) 99999-8888')).toBe('11999998888');
+    expect(normalizeTelefone('+55 11 99999-8888')).toBe('11999998888');
+    expect(normalizeTelefone('11 99999-8888')).toBe('11999998888');
+    expect(normalizeTelefone('(11) 3333-4444')).toBe('1133334444');
+  });
+});
 
 describe('ClienteService', () => {
   let service: ClienteService;

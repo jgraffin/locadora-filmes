@@ -55,6 +55,47 @@ describe('CadastroClientes', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('disponível para locação');
   });
 
+  it('nome só com espaços não envia POST e mostra erro em linha', () => {
+    fill('   ', '11999998888', 'ana@x.com');
+    (component as any).salvar();
+    fixture.detectChanges();
+    httpMock.expectNone('/api/clientes');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Nome é obrigatório');
+  });
+
+  it('e-mail "ana@x" (sem domínio com ponto) não envia POST e mostra erro em linha', () => {
+    fill('Ana', '11999998888', 'ana@x');
+    (component as any).salvar();
+    fixture.detectChanges();
+    httpMock.expectNone('/api/clientes');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('E-mail é obrigatório e deve ser válido');
+  });
+
+  it('resposta 422 com errors por campo aparece no campo correspondente', () => {
+    fill('Ana', '11999998888', 'ana@x.com');
+    (component as any).salvar();
+    const req = httpMock.expectOne('/api/clientes');
+    req.flush(
+      { error: 'validation', message: 'Dados inválidos.', errors: { email: 'E-mail inválido.', telefone: 'Telefone inválido.' } },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('E-mail inválido.');
+    expect(text).toContain('Telefone inválido.');
+    expect((component as any).serverFieldErrors()).toEqual({ email: 'E-mail inválido.', telefone: 'Telefone inválido.' });
+  });
+
+  it('telefone formatado é aceito e enviado normalizado', () => {
+    fill('Ana', '(11) 99999-8888', 'ana@x.com');
+    (component as any).salvar();
+    const req = httpMock.expectOne('/api/clientes');
+    expect(req.request.body.telefone).toBe('11999998888');
+    req.flush({ id: 1, nome: 'Ana', telefone: '11999998888', email: 'ana@x.com' });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('disponível para locação');
+  });
+
   it('duplicidade da API mostra mensagem clara', () => {
     fill('Ana', '11999998888', 'ana@x.com');
     (component as any).salvar();
