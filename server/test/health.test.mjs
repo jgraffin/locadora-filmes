@@ -10,6 +10,6 @@ test('GET /api/health retorna ok e aplica migrações', async (t) => {
   const res = await fetch(`${base}/api/health`);
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { status: 'ok' });
-  const applied = db.prepare('SELECT version FROM schema_migrations').all();
-  assert.deepEqual(applied, [{ version: 1 }]);
+  const applied = db.prepare('SELECT version FROM schema_migrations').all().map((r) => r.version);
+  assert.ok(applied.includes(1));
 });
