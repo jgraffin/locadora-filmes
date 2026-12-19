@@ -1,11 +1,15 @@
 import { createServer } from 'node:http';
 import { openDatabase } from './db.mjs';
+import { registerClienteRoutes } from './clientes.mjs';
 
 export function createApp(db = openDatabase()) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return json(res, 200, { status: 'ok' });
+    }
+    if (url.pathname.startsWith('/api/clientes')) {
+      return registerClienteRoutes(req, res, url, db);
     }
     return json(res, 404, { error: 'not_found', message: 'Rota não encontrada.' });
   });
